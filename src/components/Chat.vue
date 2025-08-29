@@ -9,6 +9,18 @@ const activeSubject = ref(activeStudent.subject[0]);
 const chatContent = ref("");
 const chatList = reactive([]);
 
+// テンプレート機能
+const templates = ref([
+  { 
+    name: "指導報告", 
+    text: `日付：
+学習した事：
+理解度：
+宿題：
+その他連絡事項：`
+  },
+]);
+
 // client socket
 const socket = socketManager.getInstance();
 
@@ -71,6 +83,34 @@ const handleChangeSubject = (newSubject) => {
   activeSubject.value = newSubject;
   handleEnterRoom();
 };
+
+const insertTemplate = (templateText) => {
+  if (chatContent.value.trim()) {
+    chatContent.value += "\n" + templateText;
+  } else {
+    chatContent.value = templateText;
+  }
+  nextTick(() => {
+    autoResize();
+  });
+};
+
+const autoResize = () => {
+  const textarea = document.querySelector('.text-input');
+  if (textarea) {
+    textarea.style.height = 'auto';
+    const scrollHeight = textarea.scrollHeight;
+    const maxHeight = 200;
+    
+    if (scrollHeight <= maxHeight) {
+      textarea.style.height = scrollHeight + 'px';
+      textarea.style.overflowY = 'hidden';
+    } else {
+      textarea.style.height = maxHeight + 'px';
+      textarea.style.overflowY = 'scroll';
+    }
+  }
+};
 </script>
 
 <template>
@@ -116,13 +156,29 @@ const handleChangeSubject = (newSubject) => {
 
     <!-- 入力エリア -->
     <div class="input-area">
-      <textarea
-        v-model="chatContent"
-        placeholder="記録・引き継ぎ内容を入力してください"
-        rows="3"
-        class="text-input"
-      ></textarea>
-      <button class="send-button" @click="handleSendChat">投稿</button>
+      <!-- テンプレートボタン -->
+      <div class="template-buttons">
+        <p>テンプレート：</p>
+        <button
+          v-for="template in templates"
+          :key="template.name"
+          @click="insertTemplate(template.text)"
+          class="template-button"
+        >
+          {{ template.name }}
+        </button>
+      </div>
+      
+      <div class="input-section">
+        <textarea
+          v-model="chatContent"
+          @input="autoResize"
+          placeholder="記録・引き継ぎ内容を入力してください"
+          rows="3"
+          class="text-input"
+        ></textarea>
+        <button class="send-button" @click="handleSendChat">投稿</button>
+      </div>
     </div>
   </div>
 </template>
@@ -206,11 +262,45 @@ button {
 
 .input-area {
   width: 100%;
+  border-top: 1px solid #ccc;
+  padding: 16px;
+}
+
+.template-buttons {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.template-button p{
+  margin: 0;
+  font-weight: bold;
+  color: #333;
+  margin-right: 4px;
+}
+
+.template-button {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  background-color: #f0f8ff;
+  border: 1px solid #4a90e2;
+  border-radius: 16px;
+  color: #4a90e2;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.template-button:hover {
+  background-color: #4a90e2;
+  color: white;
+}
+
+.input-section {
   display: flex;
   gap: 8px;
   align-items: center;
-  border-top: 1px solid #ccc;
-  padding: 16px;
 }
 
 .text-input {
@@ -220,6 +310,10 @@ button {
   border: 1px solid #aaa;
   border-radius: 8px;
   padding: 8px;
+  resize: none;
+  min-height: 80px;
+  max-height: 200px;
+  overflow-y: hidden;
 }
 
 .active-subject {
